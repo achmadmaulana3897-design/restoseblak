@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Seblak 3D Mobile LIVE</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #140f0c;
+      color: #fff;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      z-index: 1;
+    }
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .card {
+      background: rgba(20, 12, 8, 0.82);
+      border: 1px solid rgba(255, 130, 67, 0.45);
+      border-radius: 12px;
+      padding: 8px 11px;
+    }
+    #order-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffb36b;
+    }
+    #order-meta {
+      font-size: 12px;
+      color: #f5e6da;
+      margin-top: 2px;
+    }
+    #guide {
+      font-size: 11px;
+      color: #ffd9b3;
+    }
+    #panel {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(20, 12, 8, 0.88);
+      border: 1px solid rgba(255, 130, 67, 0.4);
+      border-radius: 14px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 10;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+    }
+    #buyer-name {
+      flex: 1;
+      background: #2b1d16;
+      border: 1px solid #6e452d;
+      border-radius: 8px;
+      color: #fff;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    #buyer-name::placeholder {
+      color: #b89882;
+    }
+    button {
+      background: #d9381e;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    .lvl-btn {
+      flex: 1;
+      background: #3a2419;
+      border: 1px solid #7a4629;
+      padding: 6px 0;
+    }
+    .lvl-btn.active {
+      background: #ff6b2b;
+      border-color: #ffd29d;
+      color: #1c0d06;
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .special-btn {
+      background: #d48a00;
+      color: #1c1004;
+      flex: 1;
+    }
+    .boost-btn {
+      background: #9e1b1b;
+      flex: 1;
+    }
+    .sound-btn {
+      background: #3a2419;
+      border: 1px solid #7a4629;
+      padding: 7px 10px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="card">
+      <div id="order-title">Siap menerima pesanan!</div>
+      <div id="order-meta">Antrean: 0 | Level dipilih: 3 | Api: 1.0x</div>
+    </div>
+    <div class="card" id="guide">
+      Komen: 1 Kerupuk | 2 Ceker | 3 Sosis | 4 Makaroni+Cireng | 5 Pangsit | 6 Komplit + Lvl 1-5
+    </div>
+  </div>
+
+  <div id="panel">
+    <div class="row">
+      <input id="buyer-name" type="text" placeholder="Nama penonton (opsional)" maxlength="20" />
+      <button type="button" id="sound-toggle" class="sound-btn" onclick="toggleSound()">Suara: ON</button>
+    </div>
+    <div class="row" id="level-row">
+      <button type="button" class="lvl-btn" data-lvl="1">Lvl 1</button>
+      <button type="button" class="lvl-btn" data-lvl="2">Lvl 2</button>
+      <button type="button" class="lvl-btn active" data-lvl="3">Lvl 3</button>
+      <button type="button" class="lvl-btn" data-lvl="4">Lvl 4</button>
+      <button type="button" class="lvl-btn" data-lvl="5">Lvl 5</button>
+    </div>
+    <div class="menu-grid">
+      <button type="button" onclick="addOrder('1')">1. Kerupuk + Telur</button>
+      <button type="button" onclick="addOrder('2')">2. Ceker + Bakso</button>
+      <button type="button" onclick="addOrder('3')">3. Sosis + Enoki</button>
+      <button type="button" onclick="addOrder('4')">4. Makaroni + Cireng</button>
+      <button type="button" onclick="addOrder('5')">5. Pangsit + Bakso</button>
+      <button type="button" onclick="addOrder('6')">6. Komplit Spesial</button>
+    </div>
+    <div class="row">
+      <button type="button" class="special-btn" onclick="triggerSpecial()">+ Keju Spesial (Gift)</button>
+      <button type="button" class="boost-btn" onclick="boostStove()">+ Api Kompor (Like)</button>
+    </div>
+  </div>
+
+  <script src="https://cloudflare.com"></script>
+  <script>
+    window.addEventListener('error', function (e) {
+      document.getElementById('order-title').textContent = 'Error: ' + e.message;
+    });
+
+    if (typeof THREE === 'undefined') {
+      document.getElementById('order-title').textContent = 'Three.js gagal dimuat, cek koneksi internet.';
+    } else {
+      var queue = [];
+      var cooking = false;
+      var heatBoost = 1;
+      var selectedLevel = 3;
+      var currentStatus = 'Siap menerima pesanan!';
+      var soundEnabled = true;
+      var audioCtx = null;
+      var boilGain = null;
+
+      function initAudio() {
+        if (!soundEnabled) return;
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+          var bufferSize = audioCtx.sampleRate * 2;
+          var noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          var output = noiseBuffer.getChannelData(0);
+          for (var i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * 0.4;
+          }
+          var noise = audioCtx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.loop = true;
+
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 620;
+          filter.Q.value = 1.6;
+
+          boilGain = audioCtx.createGain();
+          boilGain.gain.value = 0.035;
+
+          noise.connect(filter);
+          filter.connect(boilGain);
+          boilGain.connect(audioCtx.destination);
+          noise.start();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playPlopSound(pitchScale) {
+        if (!soundEnabled) return;
+        initAudio();
+        if (!audioCtx) return;
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(170 * pitchScale, now);
+        osc.frequency.exponentialRampToValueAtTime(420 * pitchScale, now + 0.09);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      window.toggleSound = function () {
+        soundEnabled = !soundEnabled;
+        document.getElementById('sound-toggle').textContent = soundEnabled ? 'Suara: ON' : 'Suara: OFF';
+        if (soundEnabled) initAudio();
+        if (boilGain && audioCtx) {
+          boilGain.gain.setTargetAtTime(soundEnabled ? 0.035 * heatBoost : 0, audioCtx.currentTime, 0.1);
+        }
+      };
+
+      var MENU = {
+        '1': { name: 'Kerupuk + Telur', toppings: ['kerupuk', 'telur'] },
+        '2': { name: 'Ceker + Bakso', toppings: ['ceker', 'bakso'] },
+        '3': { name: 'Sosis + Enoki', toppings: ['sosis', 'enoki'] },
+        '4': { name: 'Makaroni + Cireng', toppings: ['makaroni', 'cireng'] },
+        '5': { name: 'Pangsit + Bakso', toppings: ['pangsit', 'bakso'] },
+        '6': {
+          name: 'Komplit Spesial',
+          toppings: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit']
+        }
+      };
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x2a1b14);
+
+      var camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 4.9, 5.8);
+      camera.lookAt(0, 0.25, 0);
+
+      var renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffe6cc, 0.95));
+      var keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      keyLight.position.set(4, 8, 5);
+      scene.add(keyLight);
+
+      var table = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 0.5, 7),
+        new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 })
+      );
+      table.position.y = -0.25;
+      scene.add(table);
+
+      var wok = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.35, 1.5, 0.95, 32, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x262626, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide })
+      );
+      wok.position.y = 0.48;
+      scene.add(wok);
+
+      var brothMat = new THREE.MeshStandardMaterial({ color: 0xc93b1a, roughness: 0.25 });
+      var broth = new THREE.Mesh(new THREE.CylinderGeometry(2.08, 2.08, 0.12, 32), brothMat);
+      broth.position.y = 0.56;
+      scene.add(broth);
+
+      var labelCanvas = document.createElement('canvas');
+      labelCanvas.width = 512;
+      labelCanvas.height = 128;
+      var labelCtx = labelCanvas.getContext('2d');
+      var labelTexture = new THREE.CanvasTexture(labelCanvas);
+      var labelSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: labelTexture, transparent: true, depthTest: false })
+      );
+      labelSprite.position.set(0, 1.95, 0);
