@@ -9,7 +9,7 @@
     html, body { width: 100%; height: 100%; background: #3b2216; color: #fff; overflow: hidden; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
     #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; z-index: 10; }
-    .card { background: rgba(20, 12, 8, 0.85); border: 1px solid rgba(255, 130, 67, 0.5); border-radius: 12px; padding: 8px 11px; }
+    .card { background: rgba(20, 12, 8, 0.86); border: 1px solid rgba(255, 130, 67, 0.5); border-radius: 12px; padding: 8px 11px; }
     #order-title { font-size: 15px; font-weight: 700; color: #ffb36b; }
     #order-meta { font-size: 12px; color: #f5e6da; margin-top: 2px; }
     #guide { font-size: 11px; color: #ffd9b3; }
@@ -27,7 +27,6 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
-
   <div id="hud">
     <div class="card">
       <div id="order-title">Siap menerima pesanan!</div>
@@ -35,7 +34,6 @@
     </div>
     <div class="card" id="guide">Komen: 1 Kerupuk | 2 Ceker | 3 Sosis | 4 Makaroni | 5 Pangsit | 6 Komplit</div>
   </div>
-
   <div id="panel">
     <div class="row">
       <input id="buyer-name" type="text" placeholder="Nama penonton (opsional)" maxlength="20" />
@@ -61,16 +59,10 @@
       <button type="button" class="boost-btn" onclick="boostStove()">+ Api Kompor (Like)</button>
     </div>
   </div>
-
   <script>
-    window.onerror = function (msg) {
-      document.getElementById('order-title').textContent = 'ERR: ' + msg;
-    };
-
     var canvas = document.getElementById('scene');
     var ctx = canvas.getContext('2d');
     var W = 360, H = 640;
-
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth;
@@ -82,37 +74,32 @@
     window.addEventListener('resize', resize);
     resize();
 
-    var queue = [], cooking = false, heatBoost = 1, selectedLevel = 3, brothLevel = 3;
-    var currentStatus = 'Siap menerima pesanan!', floatingLabel = null;
-    var toppings = [], steam = [], bubbles = [], spin = 0;
-    var soundEnabled = true, audioCtx = null, boilGain = null;
+    var queue = [], cooking = false, heat = 1, selLvl = 3, brothLvl = 3;
+    var statusText = 'Siap menerima pesanan!', label = null;
+    var items = [], steam = [], bubbles = [], spin = 0;
+    var soundOn = true, audioCtx = null, boilGain = null;
 
     var MENU = {
-      '1': { name: 'Kerupuk + Telur', items: ['kerupuk', 'telur'] },
-      '2': { name: 'Ceker + Bakso', items: ['ceker', 'bakso'] },
-      '3': { name: 'Sosis + Enoki', items: ['sosis', 'enoki'] },
-      '4': { name: 'Makaroni + Cireng', items: ['makaroni', 'cireng'] },
-      '5': { name: 'Pangsit + Bakso', items: ['pangsit', 'bakso'] },
-      '6': { name: 'Komplit Spesial', items: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit'] }
+      '1': { name: 'Kerupuk + Telur', list: ['kerupuk', 'telur'] },
+      '2': { name: 'Ceker + Bakso', list: ['ceker', 'bakso'] },
+      '3': { name: 'Sosis + Enoki', list: ['sosis', 'enoki'] },
+      '4': { name: 'Makaroni + Cireng', list: ['makaroni', 'cireng'] },
+      '5': { name: 'Pangsit + Bakso', list: ['pangsit', 'bakso'] },
+      '6': { name: 'Komplit Spesial', list: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit'] }
     };
-
-    var BROTH_IN = ['#f28c45', '#e6642c', '#d13d19', '#ad2111', '#820c07'];
-    var BROTH_OUT = ['#b84f18', '#9e330e', '#821c08', '#630c04', '#450502'];
-    var COLORS = {
+    var IN_COL = ['#f28c45', '#e6642c', '#d13d19', '#ad2111', '#820c07'];
+    var OUT_COL = ['#b84f18', '#9e330e', '#821c08', '#630c04', '#450502'];
+    var TOP_COL = {
       kerupuk: '#f4a261', telur: '#fff3b0', ceker: '#e9c46a', bakso: '#8d7b68',
       sosis: '#c93b2b', enoki: '#faf3dd', makaroni: '#ffb703', cireng: '#f1faee',
       pangsit: '#f3d5b5', keju: '#ffd166'
     };
 
-    for (var i = 0; i < 18; i++) {
-      steam.push({ a: Math.random() * 6.28, r: Math.random() * 0.7, p: Math.random(), s: 0.007 + Math.random() * 0.005 });
-    }
-    for (var j = 0; j < 12; j++) {
-      bubbles.push({ a: Math.random() * 6.28, r: Math.random() * 0.75, p: Math.random(), s: 0.015 + Math.random() * 0.02 });
-    }
+    for (var i = 0; i < 16; i++) steam.push({ a: Math.random() * 6.28, r: Math.random() * 0.7, p: Math.random(), s: 0.007 + Math.random() * 0.005 });
+    for (var j = 0; j < 12; j++) bubbles.push({ a: Math.random() * 6.28, r: Math.random() * 0.75, p: Math.random(), s: 0.015 + Math.random() * 0.02 });
 
     function initAudio() {
-      if (!soundEnabled) return;
+      if (!soundOn) return;
       try {
         if (!audioCtx) {
           var AC = window.AudioContext || window.webkitAudioContext;
@@ -138,8 +125,8 @@
       } catch (e) {}
     }
 
-    function playPlop() {
-      if (!soundEnabled || !audioCtx) return;
+    function plop() {
+      if (!soundOn || !audioCtx) return;
       try {
         var t = audioCtx.currentTime;
         var o = audioCtx.createOscillator();
@@ -155,72 +142,81 @@
       } catch (e) {}
     }
 
-    function updateHud(text) {
-      if (text) currentStatus = text;
-      document.getElementById('order-title').textContent = currentStatus;
-      document.getElementById('order-meta').textContent =
-        'Antrean: ' + queue.length + ' | Level: ' + selectedLevel + ' | Api: ' + heatBoost.toFixed(1) + 'x';
+    function hud(txt) {
+      if (txt) statusText = txt;
+      document.getElementById('order-title').textContent = statusText;
+      document.getElementById('order-meta').textContent = 'Antrean: ' + queue.length + ' | Level: ' + selLvl + ' | Api: ' + heat.toFixed(1) + 'x';
     }
 
-    function getBuyer(fallback) {
+    function buyer(fb) {
       var el = document.getElementById('buyer-name');
       var v = el.value.trim();
       el.value = '';
-      return v || fallback;
+      return v || fb;
     }
 
     function spawn(type) {
-      toppings.push({ type: type, a: Math.random() * 6.28, r: 0.15 + Math.random() * 0.55, y: 170 + Math.random() * 60, vy: 0, done: false });
+      items.push({ type: type, a: Math.random() * 6.28, r: 0.15 + Math.random() * 0.55, y: 160 + Math.random() * 60, vy: 0, done: false });
     }
 
-    function nextOrder() {
-      if (cooking || queue.length === 0) return;
+    function runQueue() {
+      if (cooking || !queue.length) return;
       cooking = true;
       var o = queue.shift();
-      brothLevel = o.level;
-      toppings = [];
-      floatingLabel = { main: o.name, sub: o.item + ' - Lvl ' + o.level };
-      updateHud('Masak ' + o.item + ' (Lvl ' + o.level + ') - ' + o.name);
-      o.items.forEach(function (it, idx) {
-        setTimeout(function () { spawn(it); }, idx * 200);
-      });
+      brothLvl = o.lvl;
+      items = [];
+      label = { main: o.name, sub: o.item + ' - Lvl ' + o.lvl };
+      hud('Masak ' + o.item + ' (Lvl ' + o.lvl + ') - ' + o.name);
+      o.list.forEach(function (t, idx) { setTimeout(function () { spawn(t); }, idx * 200); });
       setTimeout(function () {
         cooking = false;
-        heatBoost = 1;
-        if (queue.length === 0) floatingLabel = null;
-        updateHud(queue.length ? 'Lanjut pesanan berikut...' : 'Siap menerima pesanan!');
-        nextOrder();
-      }, Math.max(1800, 4200 / heatBoost));
+        heat = 1;
+        if (!queue.length) label = null;
+        hud(queue.length ? 'Lanjut pesanan berikut...' : 'Siap menerima pesanan!');
+        runQueue();
+      }, Math.max(1800, 4200 / heat));
     }
 
     window.toggleSound = function () {
-      soundEnabled = !soundEnabled;
-      document.getElementById('sound-toggle').textContent = soundEnabled ? 'Suara: ON' : 'Suara: OFF';
-      if (soundEnabled) initAudio();
-      if (boilGain && audioCtx) boilGain.gain.value = soundEnabled ? 0.03 * heatBoost : 0;
+      soundOn = !soundOn;
+      document.getElementById('sound-toggle').textContent = soundOn ? 'Suara: ON' : 'Suara: OFF';
+      if (soundOn) initAudio();
+      if (boilGain && audioCtx) boilGain.gain.value = soundOn ? 0.03 * heat : 0;
     };
-
     window.setLevel = function (lvl, btn) {
       initAudio();
-      selectedLevel = lvl;
-      brothLevel = lvl;
+      selLvl = lvl;
+      brothLvl = lvl;
       var all = document.querySelectorAll('.lvl-btn');
       for (var n = 0; n < all.length; n++) all[n].className = 'lvl-btn';
       btn.className = 'lvl-btn active';
-      updateHud();
+      hud();
     };
-
     window.addOrder = function (k) {
       initAudio();
       var m = MENU[k];
       if (!m) return;
-      queue.push({ name: getBuyer('Penonton'), item: m.name, items: m.items, level: selectedLevel });
-      updateHud();
-      nextOrder();
+      queue.push({ name: buyer('Penonton'), item: m.name, list: m.list, lvl: selLvl });
+      hud();
+      runQueue();
     };
-
     window.triggerSpecial = function () {
       initAudio();
-      var n = getBuyer('Sultan');
+      var n = buyer('Sultan');
       for (var c = 0; c < 4; c++) spawn('keju');
-      floatingLabel = { main: n, sub: '+ Keju Spesial (Gift)' };
+      label = { main: n, sub: '+ Keju Spesial (Gift)' };
+      hud('Keju spesial dari ' + n);
+    };
+    window.boostStove = function () {
+      initAudio();
+      heat = Math.min(3.0, heat + 0.3);
+      plop();
+      hud();
+    };
+
+    function loop(t) {
+      requestAnimationFrame(loop);
+      var cx = W * 0.5, cy = H * 0.42;
+      var rx = Math.min(W * 0.38, 155), ry = rx * 0.52;
+      ctx.fillStyle = '#2b1810';
+      ctx.fillRect(0, 0, W, H);
