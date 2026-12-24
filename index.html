@@ -3,139 +3,223 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Seblak LIVE</title>
+  <title>Seblak 3D Mobile LIVE</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    html, body { width: 100%; height: 100%; background: #2b1810; color: #fff; overflow: hidden; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    #hud { position: fixed; top: 10px; left: 10px; right: 10px; background: rgba(20,12,8,0.88); border: 1px solid #ff8243; border-radius: 12px; padding: 9px 12px; pointer-events: none; }
+    html, body { width: 100%; height: 100%; background: #26160f; color: #fff; overflow: hidden; }
+    canvas { position: fixed; inset: 0; display: block; z-index: 1; }
+    #hud { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10; pointer-events: none; background: rgba(20,12,8,0.86); border: 1px solid #ff8243; border-radius: 12px; padding: 9px 12px; }
     #title { font-size: 15px; font-weight: 700; color: #ffb36b; }
     #meta { font-size: 12px; color: #f5e6da; margin-top: 2px; }
-    #panel { position: fixed; left: 10px; right: 10px; bottom: 10px; background: rgba(20,12,8,0.92); border: 1px solid #ff8243; border-radius: 14px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+    #panel { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 10; background: rgba(20,12,8,0.9); border: 1px solid #ff8243; border-radius: 14px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
     .row { display: flex; gap: 6px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     input { flex: 1; background: #2b1d16; border: 1px solid #6e452d; border-radius: 8px; color: #fff; padding: 7px 10px; font-size: 13px; }
     button { background: #d9381e; color: #fff; border: none; border-radius: 8px; padding: 8px 6px; font-size: 11px; font-weight: 700; }
     .lvl { flex: 1; background: #3a2419; border: 1px solid #7a4629; }
     .lvl.on { background: #ff6b2b; color: #1c0d06; }
+    .gold { background: #d48a00; color: #1c1004; flex: 1; }
   </style>
 </head>
 <body>
-  <canvas id="c"></canvas>
   <div id="hud">
-    <div id="title">Siap menerima pesanan!</div>
+    <div id="title">Memuat adegan 3D...</div>
     <div id="meta">Antrean: 0 | Level: 3 | Api: 1.0x</div>
   </div>
   <div id="panel">
     <div class="row">
       <input id="who" type="text" placeholder="Nama penonton (opsional)" maxlength="20" />
-      <button type="button" onclick="heat=Math.min(3,heat+0.3);upd()">+ Api</button>
+      <button type="button" id="boost">+ Api</button>
     </div>
     <div class="row">
-      <button type="button" class="lvl" onclick="setLvl(1,this)">Lvl 1</button>
-      <button type="button" class="lvl" onclick="setLvl(2,this)">Lvl 2</button>
-      <button type="button" class="lvl on" onclick="setLvl(3,this)">Lvl 3</button>
-      <button type="button" class="lvl" onclick="setLvl(4,this)">Lvl 4</button>
-      <button type="button" class="lvl" onclick="setLvl(5,this)">Lvl 5</button>
+      <button type="button" class="lvl" data-l="1">Lvl 1</button>
+      <button type="button" class="lvl" data-l="2">Lvl 2</button>
+      <button type="button" class="lvl on" data-l="3">Lvl 3</button>
+      <button type="button" class="lvl" data-l="4">Lvl 4</button>
+      <button type="button" class="lvl" data-l="5">Lvl 5</button>
     </div>
     <div class="grid">
-      <button type="button" onclick="order('Kerupuk+Telur',['#f4a261','#fff3b0'])">1. Kerupuk + Telur</button>
-      <button type="button" onclick="order('Ceker+Bakso',['#e9c46a','#8d7b68'])">2. Ceker + Bakso</button>
-      <button type="button" onclick="order('Sosis+Enoki',['#c93b2b','#faf3dd'])">3. Sosis + Enoki</button>
-      <button type="button" onclick="order('Makaroni+Cireng',['#ffb703','#f1faee'])">4. Makaroni + Cireng</button>
-      <button type="button" onclick="order('Pangsit+Bakso',['#f3d5b5','#8d7b68'])">5. Pangsit + Bakso</button>
-      <button type="button" onclick="order('Komplit',['#f4a261','#fff3b0','#e9c46a','#8d7b68','#c93b2b','#ffb703','#f3d5b5'])">6. Komplit</button>
+      <button type="button" data-m="1">1. Kerupuk + Telur</button>
+      <button type="button" data-m="2">2. Ceker + Bakso</button>
+      <button type="button" data-m="3">3. Sosis + Enoki</button>
+      <button type="button" data-m="4">4. Makaroni + Cireng</button>
+      <button type="button" data-m="5">5. Pangsit + Bakso</button>
+      <button type="button" data-m="6">6. Komplit</button>
+    </div>
+    <div class="row">
+      <button type="button" class="gold" id="cheese">+ Keju Spesial (Gift)</button>
     </div>
   </div>
-  <script>
-    var c = document.getElementById('c'), g = c.getContext('2d');
-    var W = 360, H = 640, q = [], busy = false, lvl = 3, heat = 1, tops = [], spin = 0, tag = '';
-    var BROTH = ['#e87a38', '#d95b26', '#c93b1a', '#a82012', '#7d0d08'];
-    function fit() {
-      W = window.innerWidth; H = window.innerHeight;
-      c.width = W; c.height = H;
+  <script type="module">
+    import * as THREE from 'https://unpkg.com';
+
+    const titleEl = document.getElementById('title');
+    const metaEl = document.getElementById('meta');
+    const whoEl = document.getElementById('who');
+
+    const queue = [];
+    let busy = false;
+    let level = 3;
+    let heat = 1;
+    let status = 'Siap menerima pesanan!';
+
+    const MENU = {
+      '1': { name: 'Kerupuk + Telur', items: ['kerupuk', 'telur'] },
+      '2': { name: 'Ceker + Bakso', items: ['ceker', 'bakso'] },
+      '3': { name: 'Sosis + Enoki', items: ['sosis', 'enoki'] },
+      '4': { name: 'Makaroni + Cireng', items: ['makaroni', 'cireng'] },
+      '5': { name: 'Pangsit + Bakso', items: ['pangsit', 'bakso'] },
+      '6': { name: 'Komplit', items: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit'] }
+    };
+    const BROTH = [0xe87a38, 0xd95b26, 0xc93b1a, 0xa82012, 0x7d0d08];
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2a1b14);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 5.2, 6.2);
+    camera.lookAt(0, 0.2, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffe8d1, 1.0));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+    sun.position.set(4, 8, 5);
+    scene.add(sun);
+
+    const table = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.5, 7),
+      new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 })
+    );
+    table.position.y = -0.25;
+    scene.add(table);
+
+    const wok = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.2, 1.4, 0.9, 32, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x262626, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide })
+    );
+    wok.position.y = 0.45;
+    scene.add(wok);
+
+    const brothMat = new THREE.MeshStandardMaterial({ color: BROTH[level - 1], roughness: 0.25 });
+    const broth = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.92, 0.12, 32), brothMat);
+    broth.position.y = 0.55;
+    scene.add(broth);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const STYLES = {
+      kerupuk: { color: 0xf4a261, geo: new THREE.TorusGeometry(0.19, 0.06, 8, 16) },
+      telur: { color: 0xfff3b0, geo: new THREE.SphereGeometry(0.23, 12, 12) },
+      ceker: { color: 0xe9c46a, geo: new THREE.CylinderGeometry(0.1, 0.13, 0.42, 8) },
+      bakso: { color: 0x8d7b68, geo: new THREE.SphereGeometry(0.21, 14, 14) },
+      sosis: { color: 0xc93b2b, geo: new THREE.CylinderGeometry(0.11, 0.11, 0.44, 12) },
+      enoki: { color: 0xfaf3dd, geo: new THREE.CylinderGeometry(0.06, 0.08, 0.45, 8) },
+      makaroni: { color: 0xffb703, geo: new THREE.TorusGeometry(0.13, 0.05, 8, 12, Math.PI * 1.35) },
+      cireng: { color: 0xf1faee, geo: new THREE.CylinderGeometry(0.21, 0.22, 0.09, 10) },
+      pangsit: { color: 0xf3d5b5, geo: new THREE.ConeGeometry(0.21, 0.26, 4) },
+      keju: { color: 0xffd166, geo: new THREE.BoxGeometry(0.34, 0.08, 0.34) }
+    };
+
+    function hud(text) {
+      if (text) status = text;
+      titleEl.textContent = status;
+      metaEl.textContent = `Antrean: ${queue.length} | Level: ${level} | Api: ${heat.toFixed(1)}x`;
     }
-    fit();
-    window.onresize = fit;
-    function upd(t) {
-      if (t) document.getElementById('title').textContent = t;
-      document.getElementById('meta').textContent = 'Antrean: ' + q.length + ' | Level: ' + lvl + ' | Api: ' + heat.toFixed(1) + 'x';
+
+    function buyerName(fallback) {
+      const val = whoEl.value.trim();
+      whoEl.value = '';
+      return val || fallback;
     }
-    function setLvl(n, el) {
-      lvl = n;
-      var b = document.querySelectorAll('.lvl');
-      for (var i = 0; i < b.length; i++) b[i].className = 'lvl';
-      el.className = 'lvl on';
-      upd();
+
+    function spawn(type) {
+      const cfg = STYLES[type] || STYLES.kerupuk;
+      const mesh = new THREE.Mesh(
+        cfg.geo,
+        new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.4 })
+      );
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 1.25;
+      mesh.position.set(Math.cos(a) * r, 2.5 + Math.random(), Math.sin(a) * r);
+      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      mesh.userData.targetY = 0.66;
+      group.add(mesh);
     }
-    function order(name, cols) {
-      var inp = document.getElementById('who');
-      var buyer = inp.value.trim() || 'Penonton';
-      inp.value = '';
-      q.push({ buyer: buyer, name: name, cols: cols, lvl: lvl });
-      upd();
-      run();
-    }
-    function run() {
-      if (busy || !q.length) return;
+
+    function next() {
+      if (busy || queue.length === 0) return;
       busy = true;
-      var o = q.shift();
-      tops = [];
-      tag = o.buyer + ' - ' + o.name + ' (Lvl ' + o.lvl + ')';
-      upd('Masak: ' + tag);
-      for (var i = 0; i < o.cols.length; i++) {
-        tops.push({ col: o.cols[i], a: i * 1.1, r: 0.25 + (i % 3) * 0.18, y: 120 + i * 25 });
+      const order = queue.shift();
+      brothMat.color.setHex(BROTH[order.level - 1]);
+      hud(`Masak ${order.name} (Lvl ${order.level}) - ${order.buyer}`);
+      while (group.children.length > 0) {
+        group.remove(group.children[0]);
       }
-      setTimeout(function () {
+      order.items.forEach((it, idx) => {
+        setTimeout(() => spawn(it), idx * 200);
+      });
+      setTimeout(() => {
         busy = false;
         heat = 1;
-        if (!q.length) { tag = ''; upd('Siap menerima pesanan!'); }
-        run();
-      }, Math.max(1800, 4000 / heat));
+        hud(queue.length ? 'Menyiapkan pesanan berikutnya...' : 'Siap menerima pesanan!');
+        next();
+      }, Math.max(1800, 4200 / heat));
     }
-    function oval(x, y, rx, ry) {
-      g.save();
-      g.translate(x, y);
-      g.scale(rx, ry);
-      g.beginPath();
-      g.arc(0, 0, 1, 0, 6.283);
-      g.restore();
-    }
-    function draw() {
-      requestAnimationFrame(draw);
-      var cx = W * 0.5, cy = H * 0.42, rx = Math.min(W * 0.37, 150), ry = rx * 0.52;
-      g.fillStyle = '#2b1810';
-      g.fillRect(0, 0, W, H);
-      g.fillStyle = '#5c3a21';
-      g.fillRect(0, cy - ry * 0.3, W, H);
-      g.fillStyle = '#1b1b1b';
-      oval(cx, cy + 16, rx * 1.03, ry * 1.1);
-      g.fill();
-      g.fillStyle = '#363636';
-      oval(cx, cy, rx * 1.04, ry * 1.02);
-      g.fill();
-      g.fillStyle = BROTH[lvl - 1];
-      oval(cx, cy + 4, rx * 0.9, ry * 0.86);
-      g.fill();
-      spin += 0.015 * heat;
-      for (var i = 0; i < tops.length; i++) {
-        var t = tops[i];
-        if (t.y > 0) t.y = Math.max(0, t.y - 5);
-        g.fillStyle = t.col;
-        g.beginPath();
-        g.arc(cx + Math.cos(t.a + spin) * rx * t.r, cy + 4 + Math.sin(t.a + spin) * ry * t.r - t.y, 12, 0, 6.283);
-        g.fill();
+
+    document.querySelectorAll('.lvl').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        level = Number(btn.dataset.l);
+        brothMat.color.setHex(BROTH[level - 1]);
+        document.querySelectorAll('.lvl').forEach((el) => el.classList.remove('on'));
+        btn.classList.add('on');
+        hud();
+      });
+    });
+
+    document.querySelectorAll('[data-m]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = MENU[btn.dataset.m];
+        if (!m) return;
+        queue.push({ buyer: buyerName('Penonton'), name: m.name, items: m.items, level });
+        hud();
+        next();
+      });
+    });
+
+    document.getElementById('boost').addEventListener('click', () => {
+      heat = Math.min(3, heat + 0.3);
+      hud();
+    });
+
+    document.getElementById('cheese').addEventListener('click', () => {
+      const who = buyerName('Sultan');
+      for (let i = 0; i < 4; i++) spawn('keju');
+      hud(`Tambahan keju spesial dari ${who}`);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    hud();
+    function animate() {
+      requestAnimationFrame(animate);
+      group.rotation.y += 0.012 * heat;
+      for (const m of group.children) {
+        if (m.position.y > m.userData.targetY) {
+          m.position.y -= 0.09;
+        }
       }
-      if (tag) {
-        g.fillStyle = 'rgba(20,10,5,0.9)';
-        g.fillRect(cx - 125, cy - ry * 1.55, 250, 34);
-        g.fillStyle = '#ffd166';
-        g.font = 'bold 13px sans-serif';
-        g.textAlign = 'center';
-        g.fillText(tag.slice(0, 30), cx, cy - ry * 1.55 + 22);
-      }
+      renderer.render(scene, camera);
     }
-    draw();
+    animate();
   </script>
 </body>
 </html>
