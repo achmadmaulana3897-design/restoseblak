@@ -100,16 +100,9 @@
     var BIN = ['#f28c45', '#e6642c', '#d13d19', '#ad2111', '#820c07'];
     var BOUT = ['#b84f18', '#9e330e', '#821c08', '#630c04', '#450502'];
     var COL = {
-      kerupuk: '#f4a261',
-      telur: '#fff3b0',
-      ceker: '#e9c46a',
-      bakso: '#8d7b68',
-      sosis: '#c93b2b',
-      enoki: '#faf3dd',
-      makaroni: '#ffb703',
-      cireng: '#f1faee',
-      pangsit: '#f3d5b5',
-      keju: '#ffd166'
+      kerupuk: '#f4a261', telur: '#fff3b0', ceker: '#e9c46a', bakso: '#8d7b68',
+      sosis: '#c93b2b', enoki: '#faf3dd', makaroni: '#ffb703', cireng: '#f1faee',
+      pangsit: '#f3d5b5', keju: '#ffd166'
     };
 
     for (var i = 0; i < 16; i++) {
@@ -214,6 +207,15 @@
       hud();
     };
 
+    function drawOval(x, y, rx, ry) {
+      g.save();
+      g.translate(x, y);
+      g.scale(rx, ry);
+      g.beginPath();
+      g.arc(0, 0, 1, 0, Math.PI * 2);
+      g.restore();
+    }
+
     function frame(t) {
       requestAnimationFrame(frame);
       var cx = W * 0.5;
@@ -231,17 +233,15 @@
       gl.addColorStop(1, 'rgba(255,60,10,0)');
       g.fillStyle = gl;
       g.beginPath();
-      g.arc(cx, cy + ry * 0.9, rx * (0.65 + heat * 0.14), 0, 6.28);
+      g.arc(cx, cy + ry * 0.9, rx * (0.65 + heat * 0.14), 0, Math.PI * 2);
       g.fill();
 
       g.fillStyle = '#1d1d1d';
-      g.beginPath();
-      g.ellipse(cx, cy + 16, rx * 1.03, ry * 1.15, 0, 0, 6.28);
+      drawOval(cx, cy + 16, rx * 1.03, ry * 1.15);
       g.fill();
 
       g.fillStyle = '#383838';
-      g.beginPath();
-      g.ellipse(cx, cy, rx * 1.04, ry * 1.04, 0, 0, 6.28);
+      drawOval(cx, cy, rx * 1.04, ry * 1.04);
       g.fill();
 
       var li = Math.min(Math.max(broth - 1, 0), 4);
@@ -249,8 +249,7 @@
       bg.addColorStop(0, BIN[li]);
       bg.addColorStop(1, BOUT[li]);
       g.fillStyle = bg;
-      g.beginPath();
-      g.ellipse(cx, cy + 4, rx * 0.9, ry * 0.88, 0, 0, 6.28);
+      drawOval(cx, cy + 4, rx * 0.9, ry * 0.88);
       g.fill();
 
       for (var bi = 0; bi < bub.length; bi++) {
@@ -260,9 +259,6 @@
         g.strokeStyle = 'rgba(255,220,180,' + ((1 - b.p) * 0.6) + ')';
         g.lineWidth = 1.5;
         g.beginPath();
-        g.arc(cx + Math.cos(b.a) * rx * b.r, cy + 4 + Math.sin(b.a) * ry * b.r, 3 + b.p * 6, 0, 6.28);
+        g.arc(cx + Math.cos(b.a) * rx * b.r, cy + 4 + Math.sin(b.a) * ry * b.r, 3 + b.p * 6, 0, Math.PI * 2);
         g.stroke();
       }
-
-      ang += 0.012 * heat;
-      for (var ti = 0; ti < tops.length; ti++) {
