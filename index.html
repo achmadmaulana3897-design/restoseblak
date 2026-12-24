@@ -3,262 +3,139 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Seblak 3D Mobile LIVE</title>
+  <title>Seblak LIVE</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    html, body { width: 100%; height: 100%; background: #3b2216; color: #fff; overflow: hidden; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
-    #hud { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10; pointer-events: none; }
-    .card { background: rgba(20,12,8,0.86); border: 1px solid #ff8243; border-radius: 12px; padding: 8px 11px; margin-bottom: 6px; }
-    #order-title { font-size: 15px; font-weight: 700; color: #ffb36b; }
-    #order-meta { font-size: 12px; color: #f5e6da; margin-top: 2px; }
-    #panel { position: fixed; left: 10px; right: 10px; bottom: 10px; background: rgba(20,12,8,0.92); border: 1px solid #ff8243; border-radius: 14px; padding: 9px; z-index: 10; display: flex; flex-direction: column; gap: 7px; }
+    html, body { width: 100%; height: 100%; background: #2b1810; color: #fff; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #hud { position: fixed; top: 10px; left: 10px; right: 10px; background: rgba(20,12,8,0.88); border: 1px solid #ff8243; border-radius: 12px; padding: 9px 12px; pointer-events: none; }
+    #title { font-size: 15px; font-weight: 700; color: #ffb36b; }
+    #meta { font-size: 12px; color: #f5e6da; margin-top: 2px; }
+    #panel { position: fixed; left: 10px; right: 10px; bottom: 10px; background: rgba(20,12,8,0.92); border: 1px solid #ff8243; border-radius: 14px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
     .row { display: flex; gap: 6px; }
-    #buyer-name { flex: 1; background: #2b1d16; border: 1px solid #6e452d; border-radius: 8px; color: #fff; padding: 7px 10px; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    input { flex: 1; background: #2b1d16; border: 1px solid #6e452d; border-radius: 8px; color: #fff; padding: 7px 10px; font-size: 13px; }
     button { background: #d9381e; color: #fff; border: none; border-radius: 8px; padding: 8px 6px; font-size: 11px; font-weight: 700; }
-    .lvl-btn { flex: 1; background: #3a2419; border: 1px solid #7a4629; padding: 6px 0; }
-    .lvl-btn.active { background: #ff6b2b; color: #1c0d06; }
-    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .special-btn { background: #d48a00; color: #1c1004; flex: 1; }
-    .boost-btn { background: #9e1b1b; flex: 1; }
-    .sound-btn { background: #3a2419; border: 1px solid #7a4629; padding: 7px 10px; }
+    .lvl { flex: 1; background: #3a2419; border: 1px solid #7a4629; }
+    .lvl.on { background: #ff6b2b; color: #1c0d06; }
   </style>
 </head>
 <body>
-  <canvas id="scene"></canvas>
+  <canvas id="c"></canvas>
   <div id="hud">
-    <div class="card">
-      <div id="order-title">Siap menerima pesanan!</div>
-      <div id="order-meta">Antrean: 0 | Level: 3 | Api: 1.0x</div>
-    </div>
+    <div id="title">Siap menerima pesanan!</div>
+    <div id="meta">Antrean: 0 | Level: 3 | Api: 1.0x</div>
   </div>
   <div id="panel">
     <div class="row">
-      <input id="buyer-name" type="text" placeholder="Nama penonton (opsional)" maxlength="20" />
-      <button type="button" id="sound-toggle" class="sound-btn" onclick="toggleSound()">Suara: ON</button>
+      <input id="who" type="text" placeholder="Nama penonton (opsional)" maxlength="20" />
+      <button type="button" onclick="heat=Math.min(3,heat+0.3);upd()">+ Api</button>
     </div>
     <div class="row">
-      <button type="button" class="lvl-btn" onclick="setLevel(1,this)">Lvl 1</button>
-      <button type="button" class="lvl-btn" onclick="setLevel(2,this)">Lvl 2</button>
-      <button type="button" class="lvl-btn active" onclick="setLevel(3,this)">Lvl 3</button>
-      <button type="button" class="lvl-btn" onclick="setLevel(4,this)">Lvl 4</button>
-      <button type="button" class="lvl-btn" onclick="setLevel(5,this)">Lvl 5</button>
+      <button type="button" class="lvl" onclick="setLvl(1,this)">Lvl 1</button>
+      <button type="button" class="lvl" onclick="setLvl(2,this)">Lvl 2</button>
+      <button type="button" class="lvl on" onclick="setLvl(3,this)">Lvl 3</button>
+      <button type="button" class="lvl" onclick="setLvl(4,this)">Lvl 4</button>
+      <button type="button" class="lvl" onclick="setLvl(5,this)">Lvl 5</button>
     </div>
-    <div class="menu-grid">
-      <button type="button" onclick="addOrder('1')">1. Kerupuk + Telur</button>
-      <button type="button" onclick="addOrder('2')">2. Ceker + Bakso</button>
-      <button type="button" onclick="addOrder('3')">3. Sosis + Enoki</button>
-      <button type="button" onclick="addOrder('4')">4. Makaroni + Cireng</button>
-      <button type="button" onclick="addOrder('5')">5. Pangsit + Bakso</button>
-      <button type="button" onclick="addOrder('6')">6. Komplit Spesial</button>
-    </div>
-    <div class="row">
-      <button type="button" class="special-btn" onclick="triggerSpecial()">+ Keju Spesial (Gift)</button>
-      <button type="button" class="boost-btn" onclick="boostStove()">+ Api Kompor (Like)</button>
+    <div class="grid">
+      <button type="button" onclick="order('Kerupuk+Telur',['#f4a261','#fff3b0'])">1. Kerupuk + Telur</button>
+      <button type="button" onclick="order('Ceker+Bakso',['#e9c46a','#8d7b68'])">2. Ceker + Bakso</button>
+      <button type="button" onclick="order('Sosis+Enoki',['#c93b2b','#faf3dd'])">3. Sosis + Enoki</button>
+      <button type="button" onclick="order('Makaroni+Cireng',['#ffb703','#f1faee'])">4. Makaroni + Cireng</button>
+      <button type="button" onclick="order('Pangsit+Bakso',['#f3d5b5','#8d7b68'])">5. Pangsit + Bakso</button>
+      <button type="button" onclick="order('Komplit',['#f4a261','#fff3b0','#e9c46a','#8d7b68','#c93b2b','#ffb703','#f3d5b5'])">6. Komplit</button>
     </div>
   </div>
   <script>
-    var c = document.getElementById('scene');
-    var g = c.getContext('2d');
-    var W = 360;
-    var H = 640;
-
+    var c = document.getElementById('c'), g = c.getContext('2d');
+    var W = 360, H = 640, q = [], busy = false, lvl = 3, heat = 1, tops = [], spin = 0, tag = '';
+    var BROTH = ['#e87a38', '#d95b26', '#c93b1a', '#a82012', '#7d0d08'];
     function fit() {
-      var d = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      c.width = W * d;
-      c.height = H * d;
-      g.setTransform(d, 0, 0, d, 0, 0);
+      W = window.innerWidth; H = window.innerHeight;
+      c.width = W; c.height = H;
     }
-    window.addEventListener('resize', fit);
     fit();
-
-    var q = [];
-    var busy = false;
-    var heat = 1;
-    var sel = 3;
-    var broth = 3;
-    var stat = 'Siap menerima pesanan!';
-    var lbl = null;
-    var tops = [];
-    var stm = [];
-    var bub = [];
-    var ang = 0;
-    var snd = true;
-    var ac = null;
-
-    var MENU = {
-      '1': { n: 'Kerupuk + Telur', l: ['kerupuk', 'telur'] },
-      '2': { n: 'Ceker + Bakso', l: ['ceker', 'bakso'] },
-      '3': { n: 'Sosis + Enoki', l: ['sosis', 'enoki'] },
-      '4': { n: 'Makaroni + Cireng', l: ['makaroni', 'cireng'] },
-      '5': { n: 'Pangsit + Bakso', l: ['pangsit', 'bakso'] },
-      '6': { n: 'Komplit Spesial', l: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit'] }
-    };
-
-    var BIN = ['#f28c45', '#e6642c', '#d13d19', '#ad2111', '#820c07'];
-    var BOUT = ['#b84f18', '#9e330e', '#821c08', '#630c04', '#450502'];
-    var COL = {
-      kerupuk: '#f4a261', telur: '#fff3b0', ceker: '#e9c46a', bakso: '#8d7b68',
-      sosis: '#c93b2b', enoki: '#faf3dd', makaroni: '#ffb703', cireng: '#f1faee',
-      pangsit: '#f3d5b5', keju: '#ffd166'
-    };
-
-    for (var i = 0; i < 16; i++) {
-      stm.push({ a: Math.random() * 6.28, r: Math.random() * 0.7, p: Math.random(), s: 0.008 + Math.random() * 0.005 });
+    window.onresize = fit;
+    function upd(t) {
+      if (t) document.getElementById('title').textContent = t;
+      document.getElementById('meta').textContent = 'Antrean: ' + q.length + ' | Level: ' + lvl + ' | Api: ' + heat.toFixed(1) + 'x';
     }
-    for (var j = 0; j < 12; j++) {
-      bub.push({ a: Math.random() * 6.28, r: Math.random() * 0.75, p: Math.random(), s: 0.015 + Math.random() * 0.02 });
+    function setLvl(n, el) {
+      lvl = n;
+      var b = document.querySelectorAll('.lvl');
+      for (var i = 0; i < b.length; i++) b[i].className = 'lvl';
+      el.className = 'lvl on';
+      upd();
     }
-
-    function beep() {
-      if (!snd) return;
-      try {
-        if (!ac) {
-          var A = window.AudioContext || window.webkitAudioContext;
-          if (A) ac = new A();
-        }
-        if (!ac) return;
-        if (ac.state === 'suspended') ac.resume();
-        var t = ac.currentTime;
-        var o = ac.createOscillator();
-        var v = ac.createGain();
-        o.frequency.setValueAtTime(190, t);
-        o.frequency.exponentialRampToValueAtTime(420, t + 0.08);
-        v.gain.setValueAtTime(0.11, t);
-        v.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        o.connect(v);
-        v.connect(ac.destination);
-        o.start(t);
-        o.stop(t + 0.13);
-      } catch (e) {}
+    function order(name, cols) {
+      var inp = document.getElementById('who');
+      var buyer = inp.value.trim() || 'Penonton';
+      inp.value = '';
+      q.push({ buyer: buyer, name: name, cols: cols, lvl: lvl });
+      upd();
+      run();
     }
-
-    function hud(txt) {
-      if (txt) stat = txt;
-      document.getElementById('order-title').textContent = stat;
-      document.getElementById('order-meta').textContent = 'Antrean: ' + q.length + ' | Level: ' + sel + ' | Api: ' + heat.toFixed(1) + 'x';
-    }
-
-    function who(fb) {
-      var el = document.getElementById('buyer-name');
-      var v = el.value.trim();
-      el.value = '';
-      return v || fb;
-    }
-
-    function drop(tp) {
-      tops.push({ tp: tp, a: Math.random() * 6.28, r: 0.16 + Math.random() * 0.54, y: 150 + Math.random() * 50, vy: 0, ok: false });
-    }
-
-    function next() {
+    function run() {
       if (busy || !q.length) return;
       busy = true;
       var o = q.shift();
-      broth = o.lvl;
       tops = [];
-      lbl = { m: o.who, s: o.n + ' - Lvl ' + o.lvl };
-      hud('Masak ' + o.n + ' (Lvl ' + o.lvl + ') - ' + o.who);
-      o.l.forEach(function (t, idx) {
-        setTimeout(function () { drop(t); }, idx * 180);
-      });
+      tag = o.buyer + ' - ' + o.name + ' (Lvl ' + o.lvl + ')';
+      upd('Masak: ' + tag);
+      for (var i = 0; i < o.cols.length; i++) {
+        tops.push({ col: o.cols[i], a: i * 1.1, r: 0.25 + (i % 3) * 0.18, y: 120 + i * 25 });
+      }
       setTimeout(function () {
         busy = false;
         heat = 1;
-        if (!q.length) lbl = null;
-        hud(q.length ? 'Lanjut pesanan berikut...' : 'Siap menerima pesanan!');
-        next();
-      }, Math.max(1800, 4200 / heat));
+        if (!q.length) { tag = ''; upd('Siap menerima pesanan!'); }
+        run();
+      }, Math.max(1800, 4000 / heat));
     }
-
-    window.toggleSound = function () {
-      snd = !snd;
-      document.getElementById('sound-toggle').textContent = snd ? 'Suara: ON' : 'Suara: OFF';
-    };
-
-    window.setLevel = function (lv, el) {
-      sel = lv;
-      broth = lv;
-      var bs = document.querySelectorAll('.lvl-btn');
-      for (var n = 0; n < bs.length; n++) bs[n].className = 'lvl-btn';
-      el.className = 'lvl-btn active';
-      hud();
-    };
-
-    window.addOrder = function (k) {
-      var m = MENU[k];
-      if (!m) return;
-      q.push({ who: who('Penonton'), n: m.n, l: m.l, lvl: sel });
-      hud();
-      next();
-    };
-
-    window.triggerSpecial = function () {
-      var n = who('Sultan');
-      for (var z = 0; z < 4; z++) drop('keju');
-      lbl = { m: n, s: '+ Keju Spesial (Gift)' };
-      hud('Keju spesial dari ' + n);
-    };
-
-    window.boostStove = function () {
-      heat = Math.min(3, heat + 0.3);
-      beep();
-      hud();
-    };
-
-    function drawOval(x, y, rx, ry) {
+    function oval(x, y, rx, ry) {
       g.save();
       g.translate(x, y);
       g.scale(rx, ry);
       g.beginPath();
-      g.arc(0, 0, 1, 0, Math.PI * 2);
+      g.arc(0, 0, 1, 0, 6.283);
       g.restore();
     }
-
-    function frame(t) {
-      requestAnimationFrame(frame);
-      var cx = W * 0.5;
-      var cy = H * 0.42;
-      var rx = Math.min(W * 0.38, 155);
-      var ry = rx * 0.52;
-
+    function draw() {
+      requestAnimationFrame(draw);
+      var cx = W * 0.5, cy = H * 0.42, rx = Math.min(W * 0.37, 150), ry = rx * 0.52;
       g.fillStyle = '#2b1810';
       g.fillRect(0, 0, W, H);
-      g.fillStyle = '#613c21';
-      g.fillRect(0, cy - ry * 0.4, W, H);
-
-      var gl = g.createRadialGradient(cx, cy + ry * 0.9, 6, cx, cy + ry * 0.9, rx * (0.65 + heat * 0.14));
-      gl.addColorStop(0, 'rgba(255,130,30,0.78)');
-      gl.addColorStop(1, 'rgba(255,60,10,0)');
-      g.fillStyle = gl;
-      g.beginPath();
-      g.arc(cx, cy + ry * 0.9, rx * (0.65 + heat * 0.14), 0, Math.PI * 2);
+      g.fillStyle = '#5c3a21';
+      g.fillRect(0, cy - ry * 0.3, W, H);
+      g.fillStyle = '#1b1b1b';
+      oval(cx, cy + 16, rx * 1.03, ry * 1.1);
       g.fill();
-
-      g.fillStyle = '#1d1d1d';
-      drawOval(cx, cy + 16, rx * 1.03, ry * 1.15);
+      g.fillStyle = '#363636';
+      oval(cx, cy, rx * 1.04, ry * 1.02);
       g.fill();
-
-      g.fillStyle = '#383838';
-      drawOval(cx, cy, rx * 1.04, ry * 1.04);
+      g.fillStyle = BROTH[lvl - 1];
+      oval(cx, cy + 4, rx * 0.9, ry * 0.86);
       g.fill();
-
-      var li = Math.min(Math.max(broth - 1, 0), 4);
-      var bg = g.createRadialGradient(cx, cy - 6, 8, cx, cy, rx * 0.9);
-      bg.addColorStop(0, BIN[li]);
-      bg.addColorStop(1, BOUT[li]);
-      g.fillStyle = bg;
-      drawOval(cx, cy + 4, rx * 0.9, ry * 0.88);
-      g.fill();
-
-      for (var bi = 0; bi < bub.length; bi++) {
-        var b = bub[bi];
-        b.p += b.s * heat;
-        if (b.p >= 1) b.p = 0;
-        g.strokeStyle = 'rgba(255,220,180,' + ((1 - b.p) * 0.6) + ')';
-        g.lineWidth = 1.5;
+      spin += 0.015 * heat;
+      for (var i = 0; i < tops.length; i++) {
+        var t = tops[i];
+        if (t.y > 0) t.y = Math.max(0, t.y - 5);
+        g.fillStyle = t.col;
         g.beginPath();
-        g.arc(cx + Math.cos(b.a) * rx * b.r, cy + 4 + Math.sin(b.a) * ry * b.r, 3 + b.p * 6, 0, Math.PI * 2);
-        g.stroke();
+        g.arc(cx + Math.cos(t.a + spin) * rx * t.r, cy + 4 + Math.sin(t.a + spin) * ry * t.r - t.y, 12, 0, 6.283);
+        g.fill();
       }
+      if (tag) {
+        g.fillStyle = 'rgba(20,10,5,0.9)';
+        g.fillRect(cx - 125, cy - ry * 1.55, 250, 34);
+        g.fillStyle = '#ffd166';
+        g.font = 'bold 13px sans-serif';
+        g.textAlign = 'center';
+        g.fillText(tag.slice(0, 30), cx, cy - ry * 1.55 + 22);
+      }
+    }
+    draw();
+  </script>
+</body>
+</html>
