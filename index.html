@@ -8,10 +8,10 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     html, body { width: 100%; height: 100%; background: #26160f; color: #fff; overflow: hidden; }
     canvas { position: fixed; inset: 0; display: block; z-index: 1; }
-    #hud { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10; pointer-events: none; background: rgba(20,12,8,0.86); border: 1px solid #ff8243; border-radius: 12px; padding: 9px 12px; }
+    #hud { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10; pointer-events: none; background: rgba(20,12,8,0.88); border: 1px solid #ff8243; border-radius: 12px; padding: 9px 12px; }
     #title { font-size: 15px; font-weight: 700; color: #ffb36b; }
     #meta { font-size: 12px; color: #f5e6da; margin-top: 2px; }
-    #panel { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 10; background: rgba(20,12,8,0.9); border: 1px solid #ff8243; border-radius: 14px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+    #panel { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 10; background: rgba(20,12,8,0.92); border: 1px solid #ff8243; border-radius: 14px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
     .row { display: flex; gap: 6px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     input { flex: 1; background: #2b1d16; border: 1px solid #6e452d; border-radius: 8px; color: #fff; padding: 7px 10px; font-size: 13px; }
@@ -23,7 +23,7 @@
 </head>
 <body>
   <div id="hud">
-    <div id="title">Memuat adegan 3D...</div>
+    <div id="title">Memuat Three.js...</div>
     <div id="meta">Antrean: 0 | Level: 3 | Api: 1.0x</div>
   </div>
   <div id="panel">
@@ -50,176 +50,184 @@
       <button type="button" class="gold" id="cheese">+ Keju Spesial (Gift)</button>
     </div>
   </div>
-  <script type="module">
-    import * as THREE from 'https://unpkg.com';
+  <script>
+    var titleEl = document.getElementById('title');
+    var metaEl = document.getElementById('meta');
+    var whoEl = document.getElementById('who');
 
-    const titleEl = document.getElementById('title');
-    const metaEl = document.getElementById('meta');
-    const whoEl = document.getElementById('who');
-
-    const queue = [];
-    let busy = false;
-    let level = 3;
-    let heat = 1;
-    let status = 'Siap menerima pesanan!';
-
-    const MENU = {
-      '1': { name: 'Kerupuk + Telur', items: ['kerupuk', 'telur'] },
-      '2': { name: 'Ceker + Bakso', items: ['ceker', 'bakso'] },
-      '3': { name: 'Sosis + Enoki', items: ['sosis', 'enoki'] },
-      '4': { name: 'Makaroni + Cireng', items: ['makaroni', 'cireng'] },
-      '5': { name: 'Pangsit + Bakso', items: ['pangsit', 'bakso'] },
-      '6': { name: 'Komplit', items: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit'] }
-    };
-    const BROTH = [0xe87a38, 0xd95b26, 0xc93b1a, 0xa82012, 0x7d0d08];
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x2a1b14);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 5.2, 6.2);
-    camera.lookAt(0, 0.2, 0);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    document.body.appendChild(renderer.domElement);
-
-    scene.add(new THREE.AmbientLight(0xffe8d1, 1.0));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-    sun.position.set(4, 8, 5);
-    scene.add(sun);
-
-    const table = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 0.5, 7),
-      new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 })
-    );
-    table.position.y = -0.25;
-    scene.add(table);
-
-    const wok = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.2, 1.4, 0.9, 32, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x262626, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide })
-    );
-    wok.position.y = 0.45;
-    scene.add(wok);
-
-    const brothMat = new THREE.MeshStandardMaterial({ color: BROTH[level - 1], roughness: 0.25 });
-    const broth = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.92, 0.12, 32), brothMat);
-    broth.position.y = 0.55;
-    scene.add(broth);
-
-    const group = new THREE.Group();
-    scene.add(group);
-
-    const STYLES = {
-      kerupuk: { color: 0xf4a261, geo: new THREE.TorusGeometry(0.19, 0.06, 8, 16) },
-      telur: { color: 0xfff3b0, geo: new THREE.SphereGeometry(0.23, 12, 12) },
-      ceker: { color: 0xe9c46a, geo: new THREE.CylinderGeometry(0.1, 0.13, 0.42, 8) },
-      bakso: { color: 0x8d7b68, geo: new THREE.SphereGeometry(0.21, 14, 14) },
-      sosis: { color: 0xc93b2b, geo: new THREE.CylinderGeometry(0.11, 0.11, 0.44, 12) },
-      enoki: { color: 0xfaf3dd, geo: new THREE.CylinderGeometry(0.06, 0.08, 0.45, 8) },
-      makaroni: { color: 0xffb703, geo: new THREE.TorusGeometry(0.13, 0.05, 8, 12, Math.PI * 1.35) },
-      cireng: { color: 0xf1faee, geo: new THREE.CylinderGeometry(0.21, 0.22, 0.09, 10) },
-      pangsit: { color: 0xf3d5b5, geo: new THREE.ConeGeometry(0.21, 0.26, 4) },
-      keju: { color: 0xffd166, geo: new THREE.BoxGeometry(0.34, 0.08, 0.34) }
+    window.onerror = function (msg) {
+      titleEl.textContent = 'Error JS: ' + msg;
     };
 
-    function hud(text) {
-      if (text) status = text;
-      titleEl.textContent = status;
-      metaEl.textContent = `Antrean: ${queue.length} | Level: ${level} | Api: ${heat.toFixed(1)}x`;
-    }
+    var lib = document.createElement('script');
+    lib.src = 'https:' + '//' + 'unpkg.com' + '/three@0.147.0/build/three.min.js';
+    lib.onload = startGame;
+    lib.onerror = function () {
+      titleEl.textContent = 'Gagal unduh Three.js dari internet.';
+    };
+    document.head.appendChild(lib);
 
-    function buyerName(fallback) {
-      const val = whoEl.value.trim();
-      whoEl.value = '';
-      return val || fallback;
-    }
-
-    function spawn(type) {
-      const cfg = STYLES[type] || STYLES.kerupuk;
-      const mesh = new THREE.Mesh(
-        cfg.geo,
-        new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.4 })
-      );
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.random() * 1.25;
-      mesh.position.set(Math.cos(a) * r, 2.5 + Math.random(), Math.sin(a) * r);
-      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-      mesh.userData.targetY = 0.66;
-      group.add(mesh);
-    }
-
-    function next() {
-      if (busy || queue.length === 0) return;
-      busy = true;
-      const order = queue.shift();
-      brothMat.color.setHex(BROTH[order.level - 1]);
-      hud(`Masak ${order.name} (Lvl ${order.level}) - ${order.buyer}`);
-      while (group.children.length > 0) {
-        group.remove(group.children[0]);
+    function startGame() {
+      var THREE = window.THREE;
+      if (!THREE) {
+        titleEl.textContent = 'Objek THREE tidak ditemukan.';
+        return;
       }
-      order.items.forEach((it, idx) => {
-        setTimeout(() => spawn(it), idx * 200);
-      });
-      setTimeout(() => {
-        busy = false;
-        heat = 1;
-        hud(queue.length ? 'Menyiapkan pesanan berikutnya...' : 'Siap menerima pesanan!');
-        next();
-      }, Math.max(1800, 4200 / heat));
-    }
 
-    document.querySelectorAll('.lvl').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        level = Number(btn.dataset.l);
-        brothMat.color.setHex(BROTH[level - 1]);
-        document.querySelectorAll('.lvl').forEach((el) => el.classList.remove('on'));
-        btn.classList.add('on');
-        hud();
-      });
-    });
+      var queue = [];
+      var busy = false;
+      var level = 3;
+      var heat = 1;
+      var status = 'Siap menerima pesanan!';
 
-    document.querySelectorAll('[data-m]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const m = MENU[btn.dataset.m];
-        if (!m) return;
-        queue.push({ buyer: buyerName('Penonton'), name: m.name, items: m.items, level });
-        hud();
-        next();
-      });
-    });
+      var MENU = {
+        '1': { name: 'Kerupuk + Telur', items: ['kerupuk', 'telur'] },
+        '2': { name: 'Ceker + Bakso', items: ['ceker', 'bakso'] },
+        '3': { name: 'Sosis + Enoki', items: ['sosis', 'enoki'] },
+        '4': { name: 'Makaroni + Cireng', items: ['makaroni', 'cireng'] },
+        '5': { name: 'Pangsit + Bakso', items: ['pangsit', 'bakso'] },
+        '6': { name: 'Komplit', items: ['kerupuk', 'telur', 'ceker', 'bakso', 'sosis', 'enoki', 'makaroni', 'cireng', 'pangsit'] }
+      };
+      var BROTH = [0xe87a38, 0xd95b26, 0xc93b1a, 0xa82012, 0x7d0d08];
 
-    document.getElementById('boost').addEventListener('click', () => {
-      heat = Math.min(3, heat + 0.3);
-      hud();
-    });
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x2a1b14);
 
-    document.getElementById('cheese').addEventListener('click', () => {
-      const who = buyerName('Sultan');
-      for (let i = 0; i < 4; i++) spawn('keju');
-      hud(`Tambahan keju spesial dari ${who}`);
-    });
+      var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 5.2, 6.2);
+      camera.lookAt(0, 0.2, 0);
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
+      var renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      document.body.appendChild(renderer.domElement);
 
-    hud();
-    function animate() {
-      requestAnimationFrame(animate);
-      group.rotation.y += 0.012 * heat;
-      for (const m of group.children) {
-        if (m.position.y > m.userData.targetY) {
-          m.position.y -= 0.09;
-        }
+      scene.add(new THREE.AmbientLight(0xffe8d1, 1.0));
+      var sun = new THREE.DirectionalLight(0xffffff, 1.4);
+      sun.position.set(4, 8, 5);
+      scene.add(sun);
+
+      var table = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 0.5, 7),
+        new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 })
+      );
+      table.position.y = -0.25;
+      scene.add(table);
+
+      var wok = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.2, 1.4, 0.9, 32, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x262626, metalness: 0.7, roughness: 0.35, side: THREE.DoubleSide })
+      );
+      wok.position.y = 0.45;
+      scene.add(wok);
+
+      var brothMat = new THREE.MeshStandardMaterial({ color: BROTH[level - 1], roughness: 0.25 });
+      var broth = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.92, 0.12, 32), brothMat);
+      broth.position.y = 0.55;
+      scene.add(broth);
+
+      var group = new THREE.Group();
+      scene.add(group);
+
+      var STYLES = {
+        kerupuk: { color: 0xf4a261, geo: new THREE.TorusGeometry(0.19, 0.06, 8, 16) },
+        telur: { color: 0xfff3b0, geo: new THREE.SphereGeometry(0.23, 12, 12) },
+        ceker: { color: 0xe9c46a, geo: new THREE.CylinderGeometry(0.1, 0.13, 0.42, 8) },
+        bakso: { color: 0x8d7b68, geo: new THREE.SphereGeometry(0.21, 14, 14) },
+        sosis: { color: 0xc93b2b, geo: new THREE.CylinderGeometry(0.11, 0.11, 0.44, 12) },
+        enoki: { color: 0xfaf3dd, geo: new THREE.CylinderGeometry(0.06, 0.08, 0.45, 8) },
+        makaroni: { color: 0xffb703, geo: new THREE.TorusGeometry(0.13, 0.05, 8, 12, Math.PI * 1.35) },
+        cireng: { color: 0xf1faee, geo: new THREE.CylinderGeometry(0.21, 0.22, 0.09, 10) },
+        pangsit: { color: 0xf3d5b5, geo: new THREE.ConeGeometry(0.21, 0.26, 4) },
+        keju: { color: 0xffd166, geo: new THREE.BoxGeometry(0.34, 0.08, 0.34) }
+      };
+
+      function hud(text) {
+        if (text) status = text;
+        titleEl.textContent = status;
+        metaEl.textContent = 'Antrean: ' + queue.length + ' | Level: ' + level + ' | Api: ' + heat.toFixed(1) + 'x';
       }
-      renderer.render(scene, camera);
-    }
-    animate();
-  </script>
-</body>
-</html>
+
+      function buyerName(fallback) {
+        var val = whoEl.value.trim();
+        whoEl.value = '';
+        return val || fallback;
+      }
+
+      function spawn(type) {
+        var cfg = STYLES[type] || STYLES.kerupuk;
+        var mesh = new THREE.Mesh(
+          cfg.geo,
+          new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.4 })
+        );
+        var a = Math.random() * Math.PI * 2;
+        var r = Math.random() * 1.25;
+        mesh.position.set(Math.cos(a) * r, 2.5 + Math.random(), Math.sin(a) * r);
+        mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        mesh.userData.targetY = 0.66;
+        group.add(mesh);
+      }
+
+      function next() {
+        if (busy || queue.length === 0) return;
+        busy = true;
+        var order = queue.shift();
+        brothMat.color.setHex(BROTH[order.level - 1]);
+        hud('Masak ' + order.name + ' (Lvl ' + order.level + ') - ' + order.buyer);
+        while (group.children.length > 0) {
+          group.remove(group.children[0]);
+        }
+        order.items.forEach(function (it, idx) {
+          setTimeout(function () { spawn(it); }, idx * 200);
+        });
+        setTimeout(function () {
+          busy = false;
+          heat = 1;
+          hud(queue.length ? 'Menyiapkan pesanan berikutnya...' : 'Siap menerima pesanan!');
+          next();
+        }, Math.max(1800, 4200 / heat));
+      }
+
+      document.querySelectorAll('.lvl').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          level = Number(btn.getAttribute('data-l'));
+          brothMat.color.setHex(BROTH[level - 1]);
+          document.querySelectorAll('.lvl').forEach(function (el) { el.classList.remove('on'); });
+          btn.classList.add('on');
+          hud();
+        });
+      });
+
+      document.querySelectorAll('[data-m]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = MENU[btn.getAttribute('data-m')];
+          if (!m) return;
+          queue.push({ buyer: buyerName('Penonton'), name: m.name, items: m.items, level: level });
+          hud();
+          next();
+        });
+      });
+
+      document.getElementById('boost').addEventListener('click', function () {
+        heat = Math.min(3, heat + 0.3);
+        hud();
+      });
+
+      document.getElementById('cheese').addEventListener('click', function () {
+        var who = buyerName('Sultan');
+        for (var i = 0; i < 4; i++) spawn('keju');
+        hud('Tambahan keju spesial dari ' + who);
+      });
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      hud();
+      function animate() {
+        requestAnimationFrame(animate);
+        group.rotation.y += 0.012 * heat;
+        for (var i = 0; i < group.children.length; i++) {
+          var m = group.children[i];
